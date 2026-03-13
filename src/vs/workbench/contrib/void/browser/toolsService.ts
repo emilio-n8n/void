@@ -289,6 +289,18 @@ export class ToolsService implements IToolsService {
 				const persistentTerminalId = validateProposedTerminalId(terminalIdUnknown);
 				return { persistentTerminalId };
 			},
+			git_ops: (params: RawToolParamsObj) => {
+				const { action: actionUnknown, message: messageUnknown, branch_name: branchNameUnknown } = params;
+				const action = validateStr('action', actionUnknown) as any;
+				const message = validateOptionalStr('message', messageUnknown);
+				const branchName = validateOptionalStr('branch_name', branchNameUnknown);
+				return { action, message, branchName };
+			},
+			run_tests: (params: RawToolParamsObj) => {
+				const { test_command: testCommandUnknown } = params;
+				const testCommand = validateOptionalStr('test_command', testCommandUnknown);
+				return { testCommand };
+			},
 
 		}
 
@@ -461,6 +473,26 @@ export class ToolsService implements IToolsService {
 				await this.terminalToolService.killPersistentTerminal(persistentTerminalId)
 				return { result: {} }
 			},
+			git_ops: async ({ action, message, branchName }) => {
+				let command = `git ${action}`;
+				if (action === 'commit' && message) {
+					command = `git commit -m "${message}"`;
+				} else if (action === 'branch' && branchName) {
+					command = `git branch ${branchName}`;
+				} else if (action === 'checkout' && branchName) {
+					command = `git checkout ${branchName}`;
+				}
+				const { resPromise } = await this.terminalToolService.runCommand(command, { type: 'temporary', terminalId: generateUuid() });
+				const res = await resPromise;
+				return { result: { output: res.result } };
+			},
+			run_tests: async ({ testCommand }) => {
+				const command = testCommand || 'npm test';
+				const { resPromise } = await this.terminalToolService.runCommand(command, { type: 'temporary', terminalId: generateUuid() });
+				const res = await resPromise;
+				const success = res.resolveReason.type === 'done' && res.resolveReason.exitCode === 0;
+				return { result: { output: res.result, success } };
+			},
 		}
 
 
@@ -563,6 +595,12 @@ export class ToolsService implements IToolsService {
 			},
 			kill_persistent_terminal: (params, _result) => {
 				return `Successfully closed terminal "${params.persistentTerminalId}".`;
+			},
+			git_ops: (params, result) => {
+				return `Git ${params.action} completed:\n${result.output}`;
+			},
+			run_tests: (params, result) => {
+				return `Tests ${result.success ? 'PASSED' : 'FAILED'}:\n${result.output}`;
 			},
 		}
 

@@ -54,6 +54,7 @@ import { IExtensionManagementService } from '../../../../../../../platform/exten
 import { IMCPService } from '../../../../common/mcpService.js';
 import { IStorageService, StorageScope } from '../../../../../../../platform/storage/common/storage.js'
 import { OPT_OUT_KEY } from '../../../../common/storageKeys.js'
+import { IAutonomousAgentService, IAgentTask } from '../../../../common/autonomousAgentTypes.js';
 
 
 // normally to do this you'd use a useEffect that calls .onDidChangeState(), but useEffect mounts too late and misses initial state changes
@@ -83,6 +84,8 @@ const activeURIListeners: Set<(uri: URI | null) => void> = new Set();
 
 const mcpListeners: Set<() => void> = new Set()
 
+let agentTaskState: IAgentTask | null = null
+const agentTaskStateListeners: Set<(s: IAgentTask | null) => void> = new Set()
 
 // must call this before you can use any of the hooks below
 // this should only be called ONCE! this is the only place you don't need to dispose onDidChange. If you use state.onDidChange anywhere else, make sure to dispose it!
@@ -101,9 +104,10 @@ export const _registerServices = (accessor: ServicesAccessor) => {
 		voidCommandBarService: accessor.get(IVoidCommandBarService),
 		modelService: accessor.get(IModelService),
 		mcpService: accessor.get(IMCPService),
+		autonomousAgentService: accessor.get(IAutonomousAgentService),
 	}
 
-	const { settingsStateService, chatThreadsStateService, refreshModelService, themeService, editCodeService, voidCommandBarService, modelService, mcpService } = stateServices
+	const { settingsStateService, chatThreadsStateService, refreshModelService, themeService, editCodeService, voidCommandBarService, modelService, mcpService, autonomousAgentService } = stateServices
 
 
 
@@ -176,6 +180,14 @@ export const _registerServices = (accessor: ServicesAccessor) => {
 		})
 	)
 
+	agentTaskState = autonomousAgentService.task
+	disposables.push(
+		autonomousAgentService.onDidChangeState(() => {
+			agentTaskState = autonomousAgentService.task
+			agentTaskStateListeners.forEach(l => l(agentTaskState))
+		})
+	)
+
 
 	return disposables
 }
@@ -227,6 +239,7 @@ const getReactAccessor = (accessor: ServicesAccessor) => {
 		IExtensionManagementService: accessor.get(IExtensionManagementService),
 		IExtensionTransferService: accessor.get(IExtensionTransferService),
 		IMCPService: accessor.get(IMCPService),
+		IAutonomousAgentService: accessor.get(IAutonomousAgentService),
 
 		IStorageService: accessor.get(IStorageService),
 
@@ -404,6 +417,16 @@ export const useMCPServiceState = () => {
 }
 
 
+
+export const useAgentTaskState = () => {
+	const [s, ss] = useState(agentTaskState)
+	useEffect(() => {
+		ss(agentTaskState)
+		agentTaskStateListeners.add(ss)
+		return () => { agentTaskStateListeners.delete(ss) }
+	}, [ss])
+	return s
+}
 
 export const useIsOptedOut = () => {
 	const accessor = useAccessor()

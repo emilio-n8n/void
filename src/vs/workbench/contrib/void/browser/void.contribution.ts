@@ -40,6 +40,9 @@ import './terminalToolService.js'
 // register Thread History
 import './chatThreadService.js'
 
+import './agentMemoryService.js'
+import './autonomousAgentService.js'
+
 // ping
 import './metricsPollService.js'
 
