@@ -60,6 +60,8 @@ export type BuiltinToolCallParams = {
 	'open_persistent_terminal': { cwd: string | null },
 	'run_persistent_command': { command: string; persistentTerminalId: string },
 	'kill_persistent_terminal': { persistentTerminalId: string },
+	'git_ops': { action: 'status' | 'commit' | 'branch' | 'checkout' | 'push' | 'pull', message?: string, branchName?: string },
+	'run_tests': { testCommand?: string },
 }
 
 // RESULT OF TOOL CALL
@@ -81,6 +83,8 @@ export type BuiltinToolResultType = {
 	'run_persistent_command': { result: string; resolveReason: TerminalResolveReason; },
 	'open_persistent_terminal': { persistentTerminalId: string },
 	'kill_persistent_terminal': {},
+	'git_ops': { output: string },
+	'run_tests': { output: string, success: boolean },
 }
 
 

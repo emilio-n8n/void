@@ -336,7 +336,25 @@ export const builtinTools: {
 		name: 'kill_persistent_terminal',
 		description: `Interrupts and closes a persistent terminal that you opened with open_persistent_terminal.`,
 		params: { persistent_terminal_id: { description: `The ID of the persistent terminal.` } }
-	}
+	},
+
+	git_ops: {
+		name: 'git_ops',
+		description: `Perform Git operations like status, commit, branch, checkout, push, and pull.`,
+		params: {
+			action: { description: `The git action to perform: status, commit, branch, checkout, push, pull.` },
+			message: { description: `Optional. The commit message for 'commit' action.` },
+			branch_name: { description: `Optional. The branch name for 'branch' or 'checkout' action.` },
+		}
+	},
+
+	run_tests: {
+		name: 'run_tests',
+		description: `Run tests in the codebase.`,
+		params: {
+			test_command: { description: `Optional. The command to run tests. Defaults to 'npm test'.` }
+		}
+	},
 
 
 	// go_to_definition
